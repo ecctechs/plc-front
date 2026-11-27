@@ -8,7 +8,7 @@
 |---|---|---|---|
 | S1 | SMTP credentials จริงเป็น hardcoded fallback และอยู่ใน git history — ต้อง rotate password แล้วลบ fallback | `backend/src/services/email.service.js` | fixed 18/11/69 — ลบ fallback แล้ว **ยังต้อง rotate password จริง** (ยังอยู่ใน git history) |
 | S2 | JWT secret มี fallback ค่าคงที่ และไม่อยู่ใน `.env.example` → ถ้าไม่ตั้ง ปลอม token `super_admin` ได้ | `backend/middleware/auth.middleware.js`, `backend/controllers/auth.controller.js` | fixed 18/11/69 — `backend/config/jwt.js` ไม่มี JWT_SECRET = server ไม่เริ่ม |
-| S3 | ไม่ตรวจ `company_id` (cross-tenant): update/delete dashboard card, create interaction element, level/number config | `dashboard.service.js`, `interactionLayout.service.js`, `deviceLevelConfig/deviceNumberConfig.controller.js` | open |
+| S3 | ไม่ตรวจ `company_id` (cross-tenant): update/delete dashboard card, create interaction element, level/number config | `dashboard.service.js`, `interactionLayout.service.js`, `deviceLevelConfig/deviceNumberConfig.controller.js` | fixed 27/11/69 — `backend/services/ownership.service.js` |
 | S4 | `/api/plc/write` เขียน address ใดก็ได้ ไม่ผูกกับ address/ห้องที่ user มีสิทธิ์ ไม่มี audit log | `backend/controllers/plc.controller.js` | open |
 | S5 | Seeder มีรหัสผ่าน default — ต้องเปลี่ยนหลัง seed ทุกครั้ง | `backend/seeders/*` | open |
 

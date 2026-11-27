@@ -1,10 +1,10 @@
 const repo = require('../repositories/deviceLevelConfig.repo');
-const addressRepo = require('../repositories/deviceAddress.repo');
+const { verifyAddressOwnership } = require('./ownership.service');
 
 // Sync (replace) all level configs for an address
-exports.syncLevels = async (addressId, levelsArray) => {
-  const address = await addressRepo.findById(addressId);
-  if (!address) throw new Error('ไม่พบ Address');
+exports.syncLevels = async (addressId, levelsArray, companyId) => {
+  // Address ต้องเป็นของบริษัทตัวเอง (เดิมเช็กแค่ว่ามีอยู่)
+  const address = await verifyAddressOwnership(addressId, companyId);
 
   if (address.data_type !== 'level') throw new Error('Address นี้ไม่ใช่ประเภท Level');
   if (!Array.isArray(levelsArray)) throw new Error('รูปแบบข้อมูล Level ไม่ถูกต้อง');
@@ -22,9 +22,8 @@ exports.syncLevels = async (addressId, levelsArray) => {
 };
 
 // GET all level configs for an address
-exports.getByAddressId = async (addressId) => {
-  const address = await addressRepo.findById(addressId);
-  if (!address) throw new Error('ไม่พบ Address');
+exports.getByAddressId = async (addressId, companyId) => {
+  await verifyAddressOwnership(addressId, companyId);
 
   const levels = await repo.findByAddressId(addressId);
   return levels;

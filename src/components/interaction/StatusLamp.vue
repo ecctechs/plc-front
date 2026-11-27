@@ -73,7 +73,8 @@ export default {
       }
     },
     lightStyle() {
-      const color = this.isOn ? (this.bgColor || '#22c55e') : (this.inactiveColor || '#FF0000')
+      // ไม่ได้ตั้งสีตอนปิด (null / '') → สีเทา (เดิมเป็นแดง ดูเหมือนเครื่องมีปัญหา)
+      const color = this.isOn ? (this.bgColor || '#22c55e') : (this.inactiveColor || '#6b7280')
       return {
         background: color,
         boxShadow: this.isOn 

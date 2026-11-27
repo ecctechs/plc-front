@@ -3,7 +3,7 @@ const service = require('../services/deviceNumberConfig.service');
 // POST /api/addresses/:addressId/number-config
 exports.create = async (req, res) => {
   try {
-    const data = await service.create(req.params.addressId, req.body);
+    const data = await service.create(req.params.addressId, req.body, req.companyId);
     res.status(201).json(data);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -13,7 +13,7 @@ exports.create = async (req, res) => {
 // PUT /api/addresses/:addressId/number-config
 exports.update = async (req, res) => {
   try {
-    const data = await service.update(req.params.addressId, req.body);
+    const data = await service.update(req.params.addressId, req.body, req.companyId);
     res.json(data);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -23,7 +23,7 @@ exports.update = async (req, res) => {
 // GET /api/addresses/:addressId/number-config
 exports.getByAddressId = async (req, res) => {
   try {
-    const data = await service.getByAddressId(req.params.addressId);
+    const data = await service.getByAddressId(req.params.addressId, req.companyId);
     if (!data) return res.status(404).json({ message: 'ไม่พบการตั้งค่าตัวเลขของ Address นี้' });
     res.json(data);
   } catch (err) {

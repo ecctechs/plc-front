@@ -1,5 +1,12 @@
 const dashboardRepo = require('../repositories/dashboard.repository');
-const { DeviceAddress } = require('../models');
+const { verifyAddressOwnership, verifyDeviceOwnership } = require('./ownership.service');
+
+// การ์ดต้องเป็นของบริษัทที่ login อยู่ (เดิมส่ง id การ์ดของบริษัทอื่นมาก็แก้ / ลบได้)
+const verifyCardOwnership = async (cardId, companyId) => {
+  const card = await dashboardRepo.findById(cardId);
+  if (!card || card.company_id !== companyId) throw { status: 404, message: 'ไม่พบการ์ด' };
+  return card;
+};
 
 exports.getCards = async (companyId) => {
   const cards = await dashboardRepo.findAll(companyId);
@@ -53,6 +60,8 @@ exports.createCard = async (userId, payload, companyId) => {
     throw { status: 400, message: 'กรุณาเลือก Address และรูปแบบการแสดงผล' };
   }
 
+  await verifyAddressOwnership(address_id, companyId);
+
   const exists = await dashboardRepo.findByUserAndAddress(userId, address_id);
   if (exists) throw { status: 409, message: 'การ์ดนี้มีอยู่แล้ว' };
 
@@ -68,10 +77,8 @@ exports.createCard = async (userId, payload, companyId) => {
   });
 };
 
-exports.deleteCard = async (cardId) => {
-  const card = await dashboardRepo.findById(cardId);
-
-  if (!card) throw new Error('ไม่พบการ์ด');
+exports.deleteCard = async (cardId, companyId) => {
+  await verifyCardOwnership(cardId, companyId);
 
   await dashboardRepo.softDelete(cardId);
 };
@@ -80,17 +87,14 @@ exports.reindexAll = async (userId) => {
   return await dashboardRepo.reindexAll(userId);
 };
 
-exports.updateCard = async (cardId, userId, payload) => {
+exports.updateCard = async (cardId, userId, payload, companyId) => {
   const { device_id, address_id, display_type, position } = payload;
 
-  const card = await dashboardRepo.findById(cardId);
-  if (!card) throw { status: 404, message: 'ไม่พบการ์ด' };
+  await verifyCardOwnership(cardId, companyId);
 
-  // Validate address_id if provided
-  if (address_id) {
-    const address = await DeviceAddress.findByPk(address_id);
-    if (!address) throw { status: 404, message: 'ไม่พบ Address' };
-  }
+  // เปลี่ยน device / address ได้เฉพาะของบริษัทตัวเอง
+  if (device_id) await verifyDeviceOwnership(device_id, companyId);
+  if (address_id) await verifyAddressOwnership(address_id, companyId);
 
   const updateData = {};
   if (device_id !== undefined) updateData.device_id = device_id;

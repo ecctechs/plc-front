@@ -1,4 +1,5 @@
 const { InteractionLayout, InteractionElement } = require('../models');
+const { verifyLayoutOwnership, verifyDeviceOwnership, verifyAddressOwnership } = require('./ownership.service');
 
 // List all layouts
 exports.getAllLayouts = async (companyId) => {
@@ -45,8 +46,8 @@ exports.createLayout = async (data) => {
   });
 };
 
-// Create new element
-exports.createElement = async (data) => {
+// Create new element — Layout / Device / Address ต้องเป็นของบริษัทตัวเอง
+exports.createElement = async (data, companyId) => {
   const {
     layout_id,
     element_type,
@@ -81,29 +82,10 @@ exports.createElement = async (data) => {
     throw new Error('กรุณาระบุตำแหน่งของ Element');
   }
   
-  // Verify layout exists
-  const layout = await InteractionLayout.findByPk(layout_id);
-  if (!layout) {
-    throw new Error('ไม่พบ Layout');
-  }
-  
-  // Verify device exists if provided
-  if (device_id) {
-    const { Device } = require('../models');
-    const device = await Device.findByPk(device_id);
-    if (!device) {
-      throw new Error('ไม่พบอุปกรณ์');
-    }
-  }
-  
-  // Verify address exists if provided
-  if (address_id) {
-    const { DeviceAddress } = require('../models');
-    const address = await DeviceAddress.findByPk(address_id);
-    if (!address) {
-      throw new Error('ไม่พบ Address');
-    }
-  }
+  // เดิมเช็กแค่ว่ามีอยู่จริง → ใส่ id ของบริษัทอื่นก็สร้างได้
+  await verifyLayoutOwnership(layout_id, companyId);
+  if (device_id) await verifyDeviceOwnership(device_id, companyId);
+  if (address_id) await verifyAddressOwnership(address_id, companyId);
   
   return await InteractionElement.create({
     layout_id,

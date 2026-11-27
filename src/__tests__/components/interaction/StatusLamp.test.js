@@ -150,12 +150,20 @@ describe("StatusLamp > lightStyle fallbacks", () => {
     expect(wrapper.vm.lightStyle.background).toBe("#22c55e");
   });
 
-  // b2[1] L80 col63: inactiveColor falsy → fallback '#FF0000'
-  it("isOn=false, inactiveColor='' → color fallback '#FF0000'", () => {
+  // ไม่ได้ตั้งสีตอนปิด → สีเทา ไม่ใช่สีแดง (แผนงาน 25/11)
+  it("isOn=false, inactiveColor='' → color fallback สีเทา '#6b7280'", () => {
     const wrapper = mount(StatusLamp, {
       props: { ...defaultProps, isOn: false, inactiveColor: "" },
     });
-    expect(wrapper.vm.lightStyle.background).toBe("#FF0000");
+    expect(wrapper.vm.lightStyle.background).toBe("#6b7280");
+  });
+
+  // Interaction ส่ง element.inactive_color = null มาเมื่อยังไม่ได้ตั้งสี
+  it("isOn=false, inactiveColor=null → color fallback สีเทา '#6b7280'", () => {
+    const wrapper = mount(StatusLamp, {
+      props: { ...defaultProps, isOn: false, inactiveColor: null },
+    });
+    expect(wrapper.vm.lightStyle.background).toBe("#6b7280");
   });
 
   // isOn=false, boxShadow = 'none'

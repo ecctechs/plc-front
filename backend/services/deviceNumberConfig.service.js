@@ -1,5 +1,5 @@
 const repo = require('../repositories/deviceNumberConfig.repo');
-const addressRepo = require('../repositories/deviceAddress.repo');
+const { verifyAddressOwnership } = require('./ownership.service');
 
 /* ===========================================
    NUMBER CONFIG APIs
@@ -7,9 +7,9 @@ const addressRepo = require('../repositories/deviceAddress.repo');
    =========================================== */
 
 // POST /api/addresses/:addressId/number-config - Save numeric display config
-exports.create = async (addressId, payload) => {
-  const address = await addressRepo.findById(addressId);
-  if (!address) throw new Error('ไม่พบ Address');
+exports.create = async (addressId, payload, companyId) => {
+  // Address ต้องเป็นของบริษัทตัวเอง (เดิมเช็กแค่ว่ามีอยู่)
+  const address = await verifyAddressOwnership(addressId, companyId);
 
   const allowedTypes = ['number', 'number_gauge'];
   if (!allowedTypes.includes(address.data_type)) {
@@ -31,9 +31,8 @@ exports.create = async (addressId, payload) => {
 };
 
 // PUT /api/addresses/:addressId/number-config - Update numeric display config
-exports.update = async (addressId, payload) => {
-  const address = await addressRepo.findById(addressId);
-  if (!address) throw new Error('ไม่พบ Address');
+exports.update = async (addressId, payload, companyId) => {
+  const address = await verifyAddressOwnership(addressId, companyId);
 
   const allowedTypes = ['number', 'number_gauge'];
   if (!allowedTypes.includes(address.data_type)) {
@@ -67,7 +66,8 @@ exports.update = async (addressId, payload) => {
 };
 
 // GET /api/addresses/:addressId/number-config - Get numeric display config
-exports.getByAddressId = async (addressId) => {
+exports.getByAddressId = async (addressId, companyId) => {
+  await verifyAddressOwnership(addressId, companyId);
   const config = await repo.findByAddressId(addressId);
   if (!config) return null;
   return config;
