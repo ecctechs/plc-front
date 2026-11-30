@@ -46,7 +46,8 @@ exports.createLayout = async (data) => {
 };
 
 // Create new element
-exports.createElement = async (data) => {
+// companyId: Layout / Device / Address ต้องเป็นของบริษัทตัวเอง (ของบริษัทอื่น → ตอบเหมือนไม่พบ)
+exports.createElement = async (data, companyId) => {
   const {
     layout_id,
     element_type,
@@ -83,7 +84,7 @@ exports.createElement = async (data) => {
   
   // Verify layout exists
   const layout = await InteractionLayout.findByPk(layout_id);
-  if (!layout) {
+  if (!layout || layout.company_id !== companyId) {
     throw new Error('ไม่พบ Layout');
   }
   
@@ -91,16 +92,16 @@ exports.createElement = async (data) => {
   if (device_id) {
     const { Device } = require('../models');
     const device = await Device.findByPk(device_id);
-    if (!device) {
+    if (!device || device.company_id !== companyId) {
       throw new Error('ไม่พบอุปกรณ์');
     }
   }
   
   // Verify address exists if provided
   if (address_id) {
-    const { DeviceAddress } = require('../models');
-    const address = await DeviceAddress.findByPk(address_id);
-    if (!address) {
+    const addressRepo = require('../repositories/deviceAddress.repo');
+    const address = await addressRepo.findById(address_id);
+    if (!address || !address.device || address.device.company_id !== companyId) {
       throw new Error('ไม่พบ Address');
     }
   }

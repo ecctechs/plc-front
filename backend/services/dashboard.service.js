@@ -1,5 +1,6 @@
 const dashboardRepo = require('../repositories/dashboard.repository');
-const { DeviceAddress } = require('../models');
+const addressRepo = require('../repositories/deviceAddress.repo');
+const { Device } = require('../models');
 
 exports.getCards = async (companyId) => {
   const cards = await dashboardRepo.findAll(companyId);
@@ -68,11 +69,25 @@ exports.createCard = async (userId, payload, companyId) => {
   });
 };
 
-exports.deleteCard = async (cardId) => {
+// การ์ด / Address ของบริษัทอื่น → ตอบเหมือนไม่พบ (ไม่บอกว่ามีอยู่จริง)
+const verifyCardOwnership = async (cardId, companyId) => {
   const card = await dashboardRepo.findById(cardId);
+  if (!card || card.company_id !== companyId) throw { status: 404, message: 'ไม่พบการ์ด' };
+  return card;
+};
 
-  if (!card) throw new Error('ไม่พบการ์ด');
+const verifyAddressOwnership = async (addressId, companyId) => {
+  const address = await addressRepo.findById(addressId);
+  if (!address || !address.device || address.device.company_id !== companyId) {
+    throw { status: 404, message: 'ไม่พบ Address' };
+  }
+  return address;
+};
 
+exports.verifyAddressOwnership = verifyAddressOwnership;
+
+exports.deleteCard = async (cardId, companyId) => {
+  await verifyCardOwnership(cardId, companyId);
   await dashboardRepo.softDelete(cardId);
 };
 
@@ -80,16 +95,18 @@ exports.reindexAll = async (userId) => {
   return await dashboardRepo.reindexAll(userId);
 };
 
-exports.updateCard = async (cardId, userId, payload) => {
+exports.updateCard = async (cardId, userId, payload, companyId) => {
   const { device_id, address_id, display_type, position } = payload;
 
-  const card = await dashboardRepo.findById(cardId);
-  if (!card) throw { status: 404, message: 'ไม่พบการ์ด' };
+  await verifyCardOwnership(cardId, companyId);
 
-  // Validate address_id if provided
-  if (address_id) {
-    const address = await DeviceAddress.findByPk(address_id);
-    if (!address) throw { status: 404, message: 'ไม่พบ Address' };
+  // เปลี่ยน Address → ต้องเป็นของบริษัทตัวเอง
+  if (address_id) await verifyAddressOwnership(address_id, companyId);
+
+  // เปลี่ยน Device → ต้องเป็นของบริษัทตัวเอง
+  if (device_id) {
+    const device = await Device.findByPk(device_id, { attributes: ['id', 'company_id'] });
+    if (!device || device.company_id !== companyId) throw { status: 404, message: 'ไม่พบอุปกรณ์' };
   }
 
   const updateData = {};

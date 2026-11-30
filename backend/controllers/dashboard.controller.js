@@ -1,5 +1,5 @@
 const dashboardService = require('../services/dashboard.service');
-const { DashboardCard, DeviceAddress } = require('../models');
+const { DashboardCard } = require('../models');
 const sequelize = require('../models/index').sequelize;
 
 exports.getCards = async (req, res) => {
@@ -20,10 +20,8 @@ exports.createCard = async (req, res) => {
       return res.status(400).json({ message: 'กรุณาเลือก Address และรูปแบบการแสดงผล' });
     }
 
-    const address = await DeviceAddress.findByPk(address_id);
-    if (!address) {
-      return res.status(404).json({ message: 'ไม่พบ Address' });
-    }
+    // Address ต้องเป็นของบริษัทตัวเอง
+    const address = await dashboardService.verifyAddressOwnership(address_id, req.companyId);
 
     let finalPosition;
 
@@ -50,7 +48,7 @@ exports.createCard = async (req, res) => {
     res.status(201).json(card);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: err.message });
+    res.status(err.status || 500).json({ message: err.message });
   }
 };
 
@@ -59,13 +57,13 @@ exports.deleteCard = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.id;
 
-    await dashboardService.deleteCard(id);
+    await dashboardService.deleteCard(id, req.companyId);
     await dashboardService.reindexAll(userId);
 
     res.json({ success: true, message: 'ลบการ์ดสำเร็จ' });
   } catch (err) {
     console.error(err);
-    res.status(400).json({ success: false, message: err.message });
+    res.status(err.status || 400).json({ success: false, message: err.message });
   }
 };
 
@@ -89,7 +87,7 @@ exports.updateCard = async (req, res) => {
       address_id,
       display_type,
       position
-    });
+    }, req.companyId);
 
     await dashboardService.reindexAll(userId);
 

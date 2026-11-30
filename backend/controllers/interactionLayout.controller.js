@@ -33,7 +33,7 @@ exports.getLayoutById = async (req, res) => {
 // POST /api/interaction/elements
 exports.createElement = async (req, res) => {
   try {
-    const element = await service.createElement(req.body);
+    const element = await service.createElement(req.body, req.companyId);
     res.status(201).json(element);
   } catch (err) {
     res.status(400).json({ message: err.message });
