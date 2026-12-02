@@ -351,6 +351,13 @@ describe('prop bindings', () => {
     expect(mockLoadDevices).toHaveBeenCalled();
   });
 
+  it('reloadDevices หลังหน้า Setting ถูกปิด → ไม่ error (BUG-4)', () => {
+    const wrapper = mountComp();
+    const reloadFn = wrapper.findComponent({ name: 'DeviceForm' }).props('reloadDevices');
+    wrapper.unmount();
+    expect(() => reloadFn()).not.toThrow();
+  });
+
   it('passes reloadProducts method as prop to ProductForm', () => {
     const wrapper = mountComp();
     const productForm = wrapper.findComponent({ name: 'ProductForm' });

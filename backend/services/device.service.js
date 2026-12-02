@@ -245,19 +245,11 @@ exports.delete = async (id, companyId) => {
 exports.getLogsByAddressAndDate = async (params) => {
   const { address_id, start, end } = params;
   
-  // Check environment - for production, adjust timezone to UTC
-  const isProduction = process.env.NODE_ENV === 'production';
-  
-  let startDate = new Date(start);
-  let endDate = new Date(end);
-  
-  // For production: subtract 7 hours (UTC offset) from start and end times
-  if (isProduction) {
-    const utcOffset = 7 * 60 * 60 * 1000; // 7 hours in milliseconds
-    startDate = new Date(startDate.getTime() - utcOffset);
-    endDate = new Date(endDate.getTime() - utcOffset);
-  }
-  
+  // หน้าเว็บส่งเวลาแบบไม่มีโซน (เช่น 2026-12-02T10:00) = เวลาไทย
+  // server ตั้ง TZ=Asia/Bangkok แล้ว (src/server.js) จึงแปลงถูกเอง — เดิมลบ 7 ชม. เฉพาะ production
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+
   if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
     throw new Error('รูปแบบวันที่ไม่ถูกต้อง');
   }

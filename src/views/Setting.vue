@@ -90,7 +90,8 @@ export default {
       this.$refs.productFormModal.open(product);
     },
     reloadDevices() {
-      this.$refs.deviceSetting.loadDevices();
+      // บันทึกเสร็จหลังผู้ใช้สลับไปหน้าอื่นแล้ว → ตารางอุปกรณ์ไม่อยู่แล้ว ไม่ต้องโหลด (เดิม error)
+      this.$refs.deviceSetting?.loadDevices();
     },
     reloadProducts() {
       this.$refs.productSetting.loadProducts();

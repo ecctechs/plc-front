@@ -18,7 +18,7 @@
 | C1 | `logDowntimeEvent(deviceId, 'START', rule.name, addressId)` ส่ง argument ผิดตำแหน่ง (signature: `deviceId, eventType, companyId, reason, addressId`) → query error → transaction rollback → alarm severity error/critical ไม่ถูกบันทึก/ไม่ส่ง email; error ถูกกลืนด้วย `.catch(() => {})` | `backend/src/services/alarm.service.js` (2 จุด), `backend/plcPoller.js` pollGroup | fixed 18/11/69 — ส่ง companyId ถูกตำแหน่ง และ log error แทนการกลืน |
 | C2 | Modbus mapping: X/Y ใช้ coil เดียวกัน, X ควรใช้ discrete input (FC02), X/Y ของ FX5U เป็นฐาน 8, prefix ไม่รู้จักอ่าน D เงียบๆ, D อ่าน unsigned 16-bit, ไม่รองรับ 32-bit | `backend/plcPoller.js` `parsePlcAddress`, `readModbusValue` | open — ต้องยืนยันกับ GX Works3 |
 | C3 | OEE baseline ใช้ยอด *รายวัน* ของเมื่อวานลบจาก counter *สะสม* → ยอดเกินจริงตั้งแต่วันที่ 3; ไม่มี snapshot = baseline 0 | `backend/services/oee.service.js` `getTodayOutput` | open — ต้องตัดสินใจวิธีแก้ |
-| C4 | Cron ไม่กำหนด timezone; production ลบ 7 ชม. แบบ hardcode | `backend/jobs/*.js`, `backend/services/device.service.js` `getLogsByAddressAndDate` | open |
+| C4 | Cron ไม่กำหนด timezone; production ลบ 7 ชม. แบบ hardcode | `backend/jobs/*.js`, `backend/services/device.service.js` `getLogsByAddressAndDate` | fixed 02/12/69 — `src/server.js` ตั้ง TZ จาก `APP_TIMEZONE` (default Asia/Bangkok), ลบการลบ 7 ชม. |
 | C5 | นับยอดแบบ sampling 1s (pulse < 1s หาย); ใช้ address ของ `products[0]` และบริษัทเดียว แต่ poll address ทุกบริษัทไปที่ PLC ตัวเดียว | `backend/plcPoller.js` | open |
 | C6 | `duration_sec` ของ alarm ไม่ถูกใช้ (ไม่มี debounce) | `alarm.service.js` | open |
 | C7 | Dashboard cards อ่านทั้งบริษัท แต่ position/duplicate check เป็นราย user | `dashboard.repository.js`, `dashboard.controller.js` | open |

@@ -10,7 +10,7 @@
 - [BUG-1] openDeviceForm(): default null is not undefined — may trigger edit mode in DeviceForm
 - [BUG-2] @add on DeviceSetting passes raw event payload to openDeviceForm → DeviceForm.open receives event object
 - [BUG-3] onDeviceSaved(): emits add-device without device payload (inconsistent with addDevice)
-- [BUG-4] reloadDevices prop crashes after Setting is unmounted (dangling ref)
+- [BUG-4] reloadDevices prop crashes after Setting is unmounted (dangling ref) — แก้แล้ว 02/12/69
 - [BUG-5] openDeviceForm: no error handling when $refs.deviceFormModal.open() throws
 
 ## StatusLamp (3)
