@@ -19,9 +19,24 @@ function evaluateCondition(value, rule) {
   }
 }
 
+// address ที่กำลังตรวจ Alarm อยู่ — poller เรียกทุกรอบโดยไม่รอผล (fire-and-forget)
+// ถ้า DB ตอบช้า รอบใหม่จะเริ่มก่อนรอบเก่าบันทึกเสร็จ → ทั้งสองรอบอ่าน state เดิม (ยังไม่ active)
+// แล้ว TRIGGER / ส่งอีเมล / บันทึก Downtime ซ้ำ (KNOWN_ISSUES P1) จึงข้ามรอบที่ซ้อน รอบถัดไปค่อยตรวจใหม่
+const inFlight = new Set();
+
 // Process all alarm rules for a given address and value
 // companyId ใช้ตอนบันทึก Downtime (logEvent ตรวจว่า device เป็นของบริษัทนี้)
 async function processAlarms(addressId, deviceId, value, companyId) {
+  if (inFlight.has(addressId)) return;
+  inFlight.add(addressId);
+  try {
+    await evaluateRules(addressId, deviceId, value, companyId);
+  } finally {
+    inFlight.delete(addressId);
+  }
+}
+
+async function evaluateRules(addressId, deviceId, value, companyId) {
   // Value is already processed from plcPoller (applied offset/scale/decimal)
   // We still fetch address for potential future use, but use value directly
   const rules = await DeviceAlarmRule.findAll({

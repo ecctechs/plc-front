@@ -3,23 +3,48 @@ const { Op } = require('sequelize');
 const workingTimeService = require('./workingTime.service');
 const downtimeService = require('./downtimeProduct.service');
 
-async function getTodayOutput(product, today) {
-  // total_output บน products table เป็น cumulative counter ไม่ reset รายวัน
-  // หาวันก่อนหน้า แล้วเอา total_output ณ วันนั้นมาลบ
-  const d = new Date(today);
-  d.setDate(d.getDate() - 1);
-  const yesterday = d.toISOString().split('T')[0];
+// 'YYYY-MM-DD' → วันก่อนหน้า (คิดแบบ UTC ล้วน ไม่ขึ้นกับโซนเวลาเครื่อง)
+function previousDate(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 
+// ค่าตัวนับสะสม ณ ตอนจบวันของ snapshot นี้
+async function counterAtSnapshot(snapshot) {
+  if (snapshot.counter_output !== null && snapshot.counter_output !== undefined) {
+    return { output: Number(snapshot.counter_output), reject: Number(snapshot.counter_reject || 0) };
+  }
+  // แถวเก่า (ก่อนมีคอลัมน์ตัวนับ): ระบบเดิมคิด ยอดวันนั้น = ตัวนับ − ยอดรายวันของวันก่อนหน้า
+  // จึงย้อนได้ว่า ตัวนับ = ยอดวันนั้น + ยอดรายวันของวันก่อนหน้า (ไม่มีแถว = 0 แบบเดียวกับระบบเดิม)
+  const before = await OeeDailySnapshot.findOne({
+    where: { product_id: snapshot.product_id, snapshot_date: previousDate(snapshot.snapshot_date) }
+  });
+  return {
+    output: Number(snapshot.total_output) + (before ? Number(before.total_output) : 0),
+    reject: Number(snapshot.total_reject) + (before ? Number(before.total_reject) : 0)
+  };
+}
+
+async function getTodayOutput(product, today) {
+  // total_output บน products table เป็นตัวนับสะสม ไม่ reset รายวัน
+  // ยอดวันนี้ = ตัวนับตอนนี้ − ตัวนับตอนจบวันล่าสุดที่มี snapshot
+  // (เดิมลบด้วยยอด "รายวัน" ของเมื่อวาน → ยอดเกินจริงตั้งแต่วันที่ 3 และถ้าเมื่อวานไม่มี snapshot ยอดจะเป็นตัวนับทั้งก้อน)
   const prevSnapshot = await OeeDailySnapshot.findOne({
-    where: { product_id: product.id, snapshot_date: yesterday }
+    where: { product_id: product.id, snapshot_date: { [Op.lt]: today } },
+    order: [['snapshot_date', 'DESC']]
   });
 
-  const baseOutput = prevSnapshot ? Number(prevSnapshot.total_output) : 0;
-  const baseReject = prevSnapshot ? Number(prevSnapshot.total_reject) : 0;
+  const counterOutput = Number(product.total_output) || 0;
+  const counterReject = Number(product.reject_output) || 0;
+  const base = prevSnapshot ? await counterAtSnapshot(prevSnapshot) : { output: 0, reject: 0 };
 
+  // ตัวนับน้อยกว่าฐาน = มีการรีเซ็ตตัวนับ (เช่นแก้ยอดในหน้าตั้งค่า) → นับจากค่าหลังรีเซ็ต
   return {
-    total_output: Math.max(0, product.total_output - baseOutput),
-    reject_output: Math.max(0, product.reject_output - baseReject)
+    total_output: counterOutput >= base.output ? counterOutput - base.output : counterOutput,
+    reject_output: counterReject >= base.reject ? counterReject - base.reject : counterReject,
+    counter_output: counterOutput,
+    counter_reject: counterReject
   };
 }
 
@@ -51,8 +76,8 @@ exports.generateDailyOEE = async (dateStr, currentTime, companyId) => {
     );
     const downtime_min = downtimeSeconds / 60;
 
-    // ยอดผลิตวันนี้ (ลบ cumulative ของเมื่อวาน)
-    const { total_output, reject_output } = await getTodayOutput(product, today);
+    // ยอดผลิตวันนี้ (ลบตัวนับสะสม ณ จบวันก่อนหน้า)
+    const { total_output, reject_output, counter_output, counter_reject } = await getTodayOutput(product, today);
 
     const operating_min  = Math.max(0, planned_min - downtime_min);
     const availability   = planned_min > 0 ? (operating_min / planned_min * 100) : 0;
@@ -73,6 +98,8 @@ exports.generateDailyOEE = async (dateStr, currentTime, companyId) => {
       quality,
       total_output,
       total_reject:  reject_output,
+      counter_output,
+      counter_reject,
       downtime_min,
       planned_min,
       updated_at:    new Date()

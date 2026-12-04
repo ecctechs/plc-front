@@ -58,6 +58,15 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       defaultValue: 0
     },
+    // ตัวนับสะสมของสินค้า ณ ตอนบันทึก — ฐานสำหรับคำนวณยอดของวันถัดไป (null = แถวเก่า)
+    counter_output: {
+      type: DataTypes.INTEGER,
+      allowNull: true
+    },
+    counter_reject: {
+      type: DataTypes.INTEGER,
+      allowNull: true
+    },
     downtime_min: {
       type: DataTypes.DECIMAL(8, 2),
       allowNull: false,
